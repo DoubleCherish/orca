@@ -25,6 +25,9 @@ export type ProviderRelayAckFloor = {
   floor: () => number | null
   /** True once after the floor rose past an open item's start on purpose (its replay will be cut). */
   tookCut?: () => boolean
+  /** A forced ack (the daemon's file cap) released everything through `seq`: items it held that
+   *  started there can't be kept whole any more, so they hold nothing from now on. */
+  released?: (seq: number) => void
 }
 
 type OutputOptions = {
@@ -346,6 +349,7 @@ export class RelayedProviderOutput {
         this.keptFrom = keepFrom
         if (force && keepFrom === null) {
           this.releasedThrough = Math.max(this.releasedThrough, target)
+          this.options.ackFloor?.released?.(target)
         }
       } catch {
         // Unacked output is replayed on the next attach; a later ack covers it.
